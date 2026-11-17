@@ -222,12 +222,18 @@
   services.logind = {
     # lidSwitch = "ignore";
     settings.Login = {
-      HandleLidSwitch = "ignore";
-      HandleLidSwitchExternalPower = "ignore";
+      # 蓋を閉じたらロックする (サスペンドはしないので計算は継続する)
+      HandleLidSwitch = "lock";
+      HandleLidSwitchExternalPower = "lock";
       # サスペンド自体を無効化したい場合
       # AllowSuspend = "no";
     };
   };
+
+  # DMS ロック画面用の PAM サービス。
+  # 未指定だと ~/.local/state/dms/pam/dankshell の生成物に依存するため、
+  # システム側の /etc/pam.d/dankshell を用意しておく。
+  security.pam.services.dankshell = { };
 
   services.hardware.bolt.enable = true;
 
@@ -268,6 +274,9 @@
   };
 
   services.power-profiles-daemon.enable = true;
+
+  # DMS の Settings → Users (ユーザー一覧・アイコン) 用
+  services.accounts-daemon.enable = true;
 
   services.upower.enable = true;
 

@@ -14,7 +14,7 @@
     ../../../configs/home-manager/browser
     # ../../../configs/home-manager/hyprland
     ../../../configs/home-manager/niri
-    ../../../configs/home-manager/noctalia
+    ../../../configs/home-manager/dms
     ../../../configs/home-manager/gui-utils
     ../../../configs/home-manager/gui-utils/wayland.nix
     ../../../configs/home-manager/polkit-agent

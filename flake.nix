@@ -1,11 +1,9 @@
 {
   nixConfig = {
     extra-substituters = [
-      "https://noctalia.cachix.org"
       "https://zed-industries.cachix.org"
     ];
     extra-trusted-public-keys = [
-      "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
       "zed-industries.cachix.org-1:fgVpvtdF+ssrgP1lB6EusuR3uM6bNcncWduKxri3u6Y="
     ];
   };
@@ -49,10 +47,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    noctalia = {
-      url = "github:noctalia-dev/noctalia/legacy-v4";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    # Dux Modular Shell (DMS). nixpkgs は follows しない:
+    # このリポジトリの nixpkgs は quickshell 0.3.0 で DMS 2.x には古いため、
+    # DMS 側の pin (quickshell 0.3.2) でビルドしたものを使う。
+    dms.url = "github:AvengeMedia/DankMaterialShell/v2.1.2";
     late-sh = {
       url = "github:mpiorowski/late-sh";
       inputs.rust-overlay.follows = "rust-overlay";
@@ -155,7 +153,9 @@
                 home-manager.sharedModules = [
                   inputs.nixvim.homeModules.nixvim
                   inputs.nix-doom-emacs-unstraightened.homeModule
-                  inputs.noctalia.homeModules.default
+                  inputs.dms.homeModules.dank-material-shell
+                  # niri 連携モジュール (homeModules.niri) は import しない:
+                  # niri-flake 前提で config.lib.niri を参照するため。
                 ];
                 home-manager.users.shun = {
                   imports = [

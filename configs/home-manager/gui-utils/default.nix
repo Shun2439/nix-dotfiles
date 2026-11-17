@@ -1,6 +1,18 @@
 { pkgs, ... }:
 {
+  # アイコンテーマ。hicolor しか無いと 14x14 などのサイズ要求でアイコンが
+  # 欠ける (DMS のネットワーク/キーボードアイコン等) ため Papirus を入れる。
+  gtk = {
+    enable = true;
+    iconTheme = {
+      name = "Papirus-Dark";
+      package = pkgs.papirus-icon-theme;
+    };
+  };
+
   home.packages = with pkgs; [
+    adwaita-icon-theme # symbolic アイコンのフォールバック
+
     pcmanfm
     ranger
     nautilus

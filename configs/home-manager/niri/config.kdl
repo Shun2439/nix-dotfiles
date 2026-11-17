@@ -122,6 +122,9 @@ layout {
     // Set gaps around windows in logical pixels.
     gaps 10
 
+    // DMS の壁紙をオーバービューに透けさせる
+    background-color "transparent"
+
     // When to center a column when changing focus, options are:
     // - "never", default behavior, focusing an off-screen column will keep at the left
     //   or right edge of the screen.
@@ -284,9 +287,9 @@ layout {
 // spawn-at-startup "mako"
 // spawn-at-startup "waybar"
 // spawn-at-startup "swaybg" "-i" "/home/shun/Pictures/wallpaper.jpg"
-spawn-at-startup "noctalia-shell"
+// DMS は systemd user service (dms.service / WantedBy=niri.service) として起動する。
+// polkit agent も DMS が内蔵しているので spawn しない。
 spawn-at-startup "fcitx5" "--replace"
-spawn-at-startup "polkit-auth-agent"
 
 // To run a shell command (with variables, pipes, etc.), use spawn-sh-at-startup:
 // spawn-sh-at-startup "qs -c ~/source/qs/MyAwesomeShell"
@@ -394,10 +397,11 @@ binds {
     // Suggested binds for running programs: terminal, app launcher, screen locker.
     Mod+T hotkey-overlay-title="Open a Terminal: wezterm" { spawn "wezterm"; }
     // Mod+D hotkey-overlay-title="Run an Application: fuzzel" { spawn "fuzzel"; }
-    Mod+D hotkey-overlay-title="Run Application Launcher" { spawn "noctalia-shell" "ipc" "call" "launcher" "toggle"; }
+    Mod+D hotkey-overlay-title="Run Application Launcher" { spawn "dms" "ipc" "call" "spotlight" "toggle"; }
 
-    Super+Shift+L { spawn "noctalia-shell" "ipc" "call" "sessionMenu" "lockAndSuspend"; }
-    Super+Alt+L hotkey-overlay-title="Lock the Screen: Noctalia lock" { spawn "noctalia-shell" "ipc" "call" "lockScreen" "lock"; }
+    Super+Shift+L hotkey-overlay-title="Lock and Suspend" { spawn "systemctl" "suspend"; }
+    Super+Escape hotkey-overlay-title="Power Menu" { spawn "dms" "ipc" "call" "powermenu" "toggle"; }
+    Super+Alt+L hotkey-overlay-title="Lock the Screen: DMS lock" { spawn "dms" "ipc" "call" "lock" "lock"; }
     // Use spawn-sh to run a shell command. Do this if you need pipes, multiple commands, etc.
     // Note: the entire command goes as a single argument. It's passed verbatim to `sh -c`.
     // For example, this is a standard bind to toggle the screen reader (orca).
@@ -407,7 +411,7 @@ binds {
     // The allow-when-locked=true property makes them work even when the session is locked.
     // Using spawn-sh allows to pass multiple arguments together with the command.
     // "-l 1.0" limits the volume to 100%.
-    Super+Ctrl+V { spawn "noctalia-shell" "ipc" "call" "volume" "togglePanel"; }
+    Super+Ctrl+V { spawn "dms" "ipc" "call" "control-center" "openWith" "audioOutput"; }
 
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.01+ -l 1.0"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.01-"; }
@@ -434,9 +438,9 @@ binds {
 
     Mod+Q repeat=false { close-window; }
 
-    Mod+N { spawn "noctalia-shell" "ipc" "call" "notifications" "toggleHistory"; }
-    Mod+A { spawn "noctalia-shell" "ipc" "call" "controlCenter" "toggle"; }
-    Mod+Shift+T { spawn "noctalia-shell" "ipc" "call" "plugin:todo" "togglePanel"; }
+    Mod+N { spawn "dms" "ipc" "call" "notifications" "toggle"; }
+    Mod+A { spawn "dms" "ipc" "call" "control-center" "toggle"; }
+    Mod+Shift+T { spawn "dms" "ipc" "call" "notepad" "toggle"; }
     Mod+E { spawn "nautilus"; }
     Mod+P hotkey-overlay-title="Switch Display Mode" { spawn "monitor-switch"; }
 
@@ -449,7 +453,7 @@ binds {
     Mod+K     { focus-window-up; }
     Mod+L     { focus-column-right; }
     // Mod+V { spawn "sh" "-c" "cliphist list | fuzzel -d --prompt='Clip Manager > ' | cliphist decode | wl-copy"; }
-    Alt+V { spawn "noctalia-shell" "ipc" "call" "plugin:clipper" "toggle"; }
+    Alt+V { spawn "dms" "ipc" "call" "clipboard" "toggle"; }
 
     Alt+Period { spawn "rofimoji" "--selector" "fuzzel"; }
 

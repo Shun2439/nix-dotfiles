@@ -4,13 +4,12 @@
 }:
 {
   imports = [
-    ../waybar # use noctalia
+    ../waybar # DMS がバーを兼ねる
     ../fuzzel
-    ../mako # use noctalia
+    ../mako # DMS が通知を兼ねる
   ];
 
   home.packages = with pkgs; [
-    tlp
     oreo-cursors-plus
     (pkgs.writeShellScriptBin "monitor-switch"
       # bash
@@ -99,7 +98,7 @@
 
     # fuzzel
     # swaylock
-    # swaylock-effects # use noctalia
+    # swaylock-effects # DMS がロック画面を兼ねる
     # swaybg # wallpaper
     # wlogout
   ];
