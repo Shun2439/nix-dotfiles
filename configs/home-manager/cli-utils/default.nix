@@ -40,6 +40,10 @@
 
     rip2
 
+    # Kubernetes
+    kubectl
+    kind
+
     inputs.late-sh.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
@@ -105,6 +109,17 @@
           modified: "#f9e2af"
           conflicted: "#f38ba8"
     '';
-  };
 
+    # fish 補完をビルド時に生成する (niri.fish と同じ方式)
+    ".config/fish/completions/kubectl.fish".text = builtins.readFile (
+      pkgs.runCommand "kubectl-fish-completions" { } ''
+        ${pkgs.kubectl}/bin/kubectl completion fish > $out
+      ''
+    );
+    ".config/fish/completions/kind.fish".text = builtins.readFile (
+      pkgs.runCommand "kind-fish-completions" { } ''
+        ${pkgs.kind}/bin/kind completion fish > $out
+      ''
+    );
+  };
 }
