@@ -94,6 +94,43 @@ CLOSED: [2026-11-04 水 13:40]
 
   # 行番号指定以外に方法は？
 :END:
+** eGPU (Akitio Node Titan + RTX 4060)
+:LOGBOOK:
+- Note taken on [2026-11-14 土] \\
+  Razer Core X + RTX 3070 Ti から Akitio Node Titan + RTX 4060 に変更。
+  3070 Ti と Razer 側は予備として残すので、設定は GPU 機種・エンクロージャに
+  依存させない方針にした。
+:END:
+*** 症状
+- 筐体と GPU を替えたらデスクトップ全体の描画が重くなった。
+  `nvidia-smi` は idle でも util 90%・P0 固定、libinput が
+  `event processing lagging behind by 60-90ms` を連発していた。
+*** 原因
+- niri が eGPU 上で描画し、内蔵パネル (i915) のフレームを毎フレーム
+  TB3 越しにコピーしていた。さらに RTX 4060 は 3070 Ti よりメモリ帯域が
+  半分以下 (272 vs 608 GB/s) で 2D 合成に効くコア数も少ない (3072 vs 6144)。
+- llama-server が同じ eGPU の VRAM 3.5GB と SM を常時占有していた。
+- `config.kdl` の `render-drm-device` が旧 eGPU の PCI アドレス
+  (`pci-0000:03:00.0`) のままで、起動ごとに WARN + 自動フォールバックしていた
+  (今の eGPU は `0000:2d:00.0`)。
+*** 対応
+- 外部モニタを本体側 (iGPU) に接続 → niri は iGPU 描画 (`renderD128`)、
+  eGPU は LLM 専用。idle の GPU util は 0% になり vblank 警告も消えた。
+- `render-drm-device` を削除。eGPU の PCI アドレスはエンクロージャ・
+  挿し順で変わるので固定しない (出力のある GPU が自動選択される)。
+- llama-server は `/dev/nvidia0` が現れるまで待つラッパー経由で起動する方式に
+  変更。eGPU 未接続ならモデルをロードせず、抜き差しにも追従する。
+- モニタを eGPU 側に挿せば eGPU 描画に戻る (3070 Ti でゲームする場合など)。
+  そのときだけ `nvidia.nix` の `GLVidHeapReuseRatio` プロファイルが効く。
+*** メモ
+- 外付けモニタは 2560x1600@60 で、TGL の HDMI 2.0 ではこれが上限。
+  高リフレッシュが必要なら eGPU 側に挿す必要がある。
+- niri 描画 GPU の確認: `journalctl --user -b | grep "got render node"`
+  (renderD128 = iGPU, renderD129 = NVIDIA)。
+- LLM の eGPU 検知に systemd の path unit (`PathExists=/dev/nvidia0`) は使えない。
+  target が inactive に戻るたびに再発火するため `systemctl --user stop` と
+  喧嘩し、サービスが短命だと再起動ループになる (実測で 2 秒毎に再発火)。
+  待ちループを持つラッパー + 通常の service の方が素直。
 ** Btrfs
 #+begin_src nix
 services.btrfs.autoScrub = {
@@ -186,3 +223,70 @@ warp-cli mode --help
 [[https://gemini.google.com/share/be619aae09af][The answer by Gemini]]
 
 Multiplexed Application Service over QUIC Encryption
+** GRUB のシンボル不整合で起動不能
+:LOGBOOK:
+- Note taken on [2026-11-11 水] \\
+  kilimanjaro が起動しなくなった件。「パスワードは合っているのにログインできない」
+  に見えていたが、実体は GRUB の core.img とモジュールの不一致で起動できていなかった。
+:END:
+*** 症状
+- 起動直後に ~error: symbol 'grub_is_cli_need_auth' not found.~ → ~Entering rescue mode...~
+- "GRUB loading." / "Welcome to GRUB!" の直後に落ちるのでメニューすら出ない
+- 当初は「パスワードは合っているのにログインできない」と見えていた
+- 復旧後、同じパスワードでログインできることを確認済み（認証側の問題ではなかった）
+*** 原因
+- ~grub_is_cli_need_auth~ は GRUB 2.12 の CVE 修正で追加されたシンボル
+- MBR の ~core.img~ が古いビルドのまま、~/boot/grub/i386-pc/*.mod~ だけ新しい状態
+  → ~normal.mod~ のロードでシンボル解決に失敗して rescue に落ちる
+- なぜ core.img が更新されなかったかは *特定できず*（ルートの使用率は 100% ではなかった）。候補:
+  - 過去の ~nixos-rebuild~ で ~grub-install~ が失敗／スキップされた
+  - 別 OS や別ブートローダが MBR（先頭 446 バイト）を上書きした
+  - 別 PC の GRUB から ~configfile~ 経由で読み込んでいた
+*** 復旧手順
+live USB で起動し、ターゲットの chroot 内で *対象システム自身の* grub-install を実行する。
+
+#+begin_src shell
+sudo -i
+umount -R /mnt 2>/dev/null
+mount /dev/<ROOT_PART> /mnt
+mount --rbind /dev /mnt/dev
+mount --rbind /sys /mnt/sys
+mount -t proc proc /mnt/proc
+chroot /mnt /bin/sh
+
+export PATH=/nix/var/nix/profiles/system/sw/bin
+grub-install --target=i386-pc --boot-directory=/boot --recheck /dev/<DISK>
+ls -l --time-style=full-iso /boot/grub/i386-pc/normal.mod   # 更新時刻を確認
+exit
+umount -Rl /mnt   # live なら reboot でも可
+reboot
+#+end_src
+
+~/dev/<DISK>~ はディスク全体。live USB を指すと ~Input/output error~ になる。
+*** ハマりどころ
+- ~nixos-enter --root /mnt~ で ~failed to get canonical path of `tmpfs'~
+  - GRUB の ~grub_guess_root_devices()~ は ~/proc/self/mountinfo~ を *パス前方一致* で引く
+  - ~nixos-enter~ は host の ~/proc~ を bind するので、chroot 内の ~/boot~ が
+    live 側の ~/~ (tmpfs/overlay) にマッチしてしまう
+  - → 素の ~chroot~ か ~pivot_root~ で回避
+- chroot で ~bash -l~ すると ~ls: command not found~
+  - NixOS の ~/etc/profile~ が PATH に ~/run/current-system/sw/bin~ を入れるが、
+    素の chroot には ~/run~ が無い
+  - → ~/bin/sh~ か ~bash --noprofile~ + ~export PATH=/nix/var/nix/profiles/system/sw/bin~
+- live から ~/mnt/nix/.../grub-install~ を直接実行すると ~No such file or directory~
+  - Nix のバイナリは interpreter が ~/nix/store/...-glibc/...~ の絶対パス
+  - live の store に無いため ENOENT（バイナリ自体は存在する）
+- ~umount -R /mnt~ が ~/mnt/sys/fs/cgroup: target is busy~
+  - ~--rbind /sys~ の副作用。~umount -Rl /mnt~ (lazy) か、live ならそのまま ~reboot~
+- ~grub-install: Input/output error~
+  - live USB 自身を ~<DISK>~ に指定していた
+  - ~lsblk -o NAME,SIZE,MODEL,TYPE,FSTYPE,MOUNTPOINTS~ で必ず確認
+*** TODO 恒久対策
+- [ ] ~boot.loader.grub.device = "/dev/sda"~ は危険。~/dev/disk/by-id/...~ にする
+      （[[file:systems/nixos/kilimanjaro/default.nix][default.nix]]）
+- [ ] GRUB 更新を含む rebuild の後は ~nixos-rebuild boot --install-bootloader~ を実行し、
+      出力に ~warning: error(s) occurred while switching to the new configuration~ が
+      出ていないか確認する
+- [ ] TTY のキー配列が us のまま。~console.keyMap = "jp106"~ を追加
+- [ ] NixOS 側で ~programs.fish.enable~ が無く ~ignoreShellProgramCheck~ で回避している。
+      有効化すれば ~/etc/shells~ にも入り、検査の無効化も不要になる
