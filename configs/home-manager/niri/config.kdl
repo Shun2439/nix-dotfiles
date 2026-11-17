@@ -436,6 +436,7 @@ binds {
 
     Mod+N { spawn "noctalia-shell" "ipc" "call" "notifications" "toggleHistory"; }
     Mod+A { spawn "noctalia-shell" "ipc" "call" "controlCenter" "toggle"; }
+    Mod+Shift+T { spawn "noctalia-shell" "ipc" "call" "plugin:todo" "togglePanel"; }
     Mod+E { spawn "nautilus"; }
     Mod+P hotkey-overlay-title="Switch Display Mode" { spawn "monitor-switch"; }
 
@@ -448,7 +449,7 @@ binds {
     Mod+K     { focus-window-up; }
     Mod+L     { focus-column-right; }
     // Mod+V { spawn "sh" "-c" "cliphist list | fuzzel -d --prompt='Clip Manager > ' | cliphist decode | wl-copy"; }
-    Alt+V { spawn "sh" "-c" "cliphist list | fuzzel -d --prompt='Clip Manager > ' | cliphist decode | wl-copy"; }
+    Alt+V { spawn "noctalia-shell" "ipc" "call" "plugin:clipper" "toggle"; }
 
     Alt+Period { spawn "rofimoji" "--selector" "fuzzel"; }
 
@@ -668,9 +669,8 @@ binds {
     Mod+Shift+P { power-off-monitors; }
 }
 
-// eGPU (RTX 3070 Ti) で描画する。iGPU 描画 + eGPU への毎フレームコピーだと
-// 常時カクつくため。by-path 指定なので renderD の番号が変わっても追従し、
-// eGPU を挿していないときは iGPU に自動フォールバックする。
-debug {
-    render-drm-device "/dev/dri/by-path/pci-0000:03:00.0-render"
-}
+// 描画 GPU は niri の自動選択に任せる (出力が繋がっている GPU が選ばれる)。
+// eGPU の PCI アドレスはエンクロージャ・GPU・起動順・挿し順で変わるため、
+// render-drm-device で固定しない。
+// 外部モニタを本体側 (iGPU) に挿せば iGPU 描画になり eGPU は LLM 専用になる。
+// eGPU 側にモニタを挿した場合だけ eGPU 描画になる。
