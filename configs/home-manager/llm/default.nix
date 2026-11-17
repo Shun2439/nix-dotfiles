@@ -29,6 +29,28 @@ let
     '';
   };
 
+  # eGPU が挿さっている間だけ動かすサービス用ラッパー。llm-serve (手動起動) は
+  # llama-server-gpu を直接使うので、待ちループを入れても対話用途は変わらない。
+  llamaService = pkgs.writeShellApplication {
+    name = "llama-server-service";
+    runtimeInputs = [
+      llamaServer
+      pkgs.coreutils
+    ];
+    text = ''
+      # eGPU の抜き差しに追従する。挿さっていない間はモデルをロードしない。
+      while :; do
+        if [ ! -e /dev/nvidia0 ]; then
+          echo "eGPU not attached; waiting for /dev/nvidia0" >&2
+          sleep 5
+          continue
+        fi
+        llama-server-gpu "$@" || echo "llama-server exited ($?); restarting in 10s" >&2
+        sleep 10
+      done
+    '';
+  };
+
   modelDir = "${config.home.homeDirectory}/models/gguf";
   modelFile = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
   defaultModel = "${modelDir}/${modelFile}";
@@ -154,17 +176,18 @@ in
     LLAMA_CPP_API_KEY = "sk-local";
   };
 
-  # Ollama-style always-on server. Models are ~2.5GB so keep a single instance.
+  # eGPU を挿しているときだけ動かす。モデルは ~2.5GB なので単一インスタンス。
+  # /dev/nvidia0 は GPU の機種 (RTX 3070 Ti / RTX 4060) に依存しない。
   systemd.user.services.llama-server = {
     Unit = {
-      Description = "llama.cpp server (Vulkan, OpenAI compatible)";
+      Description = "llama.cpp server (Vulkan, eGPU only)";
       After = [ "network.target" ];
       StartLimitBurst = 3;
       StartLimitIntervalSec = 60;
     };
     Service = {
       ExecStart = lib.escapeShellArgs (
-        [ "${llamaServer}/bin/llama-server-gpu" ]
+        [ "${llamaService}/bin/llama-server-service" ]
         ++ [
           "-m"
           defaultModel
