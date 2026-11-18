@@ -98,6 +98,9 @@ in
 
     cljfmt
 
+    # Common Lisp (terminal + SLY / inferior-lisp)
+    sbcl
+
     symbola
 
     # Docker
