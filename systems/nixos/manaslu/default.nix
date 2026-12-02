@@ -74,6 +74,12 @@
   # Enable network manager applet
   programs.nm-applet.enable = true;
 
+  # iPhone の USB テザリング
+  # ipheth が iPhone 用の Ethernet NIC (enx...) を提供し、
+  # NetworkManager が DHCP で自動接続する。usbmuxd はペアリング (信頼) 用。
+  boot.kernelModules = [ "ipheth" ];
+  services.usbmuxd.enable = true;
+
   hardware.bluetooth.enable = true;
 
   # Set your time zone.
@@ -201,6 +207,8 @@
     })
 
     rclone # for gdrive
+    # iPhone のペアリング確認用 (idevicepair pair / ideviceinfo)
+    libimobiledevice
     comma
     # niri が PATH から自動起動する XWayland。X11 専用アプリ (Discord 等) 用。
     # 素の xwayland は niri では起動されないため使わない。
