@@ -207,9 +207,10 @@
     })
 
     rclone # for gdrive
+    # comma は home-manager の programs.nix-index-database.comma で入れる
+    # (nix-index の DB を参照するラップ版)。
     # iPhone のペアリング確認用 (idevicepair pair / ideviceinfo)
     libimobiledevice
-    comma
     # niri が PATH から自動起動する XWayland。X11 専用アプリ (Discord 等) 用。
     # 素の xwayland は niri では起動されないため使わない。
     xwayland-satellite

@@ -20,7 +20,6 @@
     # texlivePackages.jlreq
 
     devenv
-    direnv
 
     # moc
 
@@ -47,23 +46,37 @@
     inputs.late-sh.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
-  programs.zoxide = {
-    enable = true;
-    enableFishIntegration = true;
-    # replace cd
-    options = [
-      "--cmd cd"
-    ];
-  };
+  programs = {
+    zoxide = {
+      enable = true;
+      enableFishIntegration = true;
+      # replace cd
+      options = [
+        "--cmd cd"
+      ];
+    };
 
-  programs.lsd = {
-    enable = true;
-    enableFishIntegration = true;
-    enableBashIntegration = true;
+    direnv = {
+      enable = true;
+      nix-direnv.enable = true;
+      silent = true;
+    };
 
-    settings = {
-      color = {
-        theme = "custom";
+    # 週次ビルド済み DB を使う nix-index。`nix-locate` と、fish の
+    # `fish_command_not_found` 経由の候補表示が有効になる。
+    # 注意: nix-index を home.packages に直接入れると wrapper と衝突する。
+    nix-index.enable = true;
+    nix-index-database.comma.enable = true;
+
+    lsd = {
+      enable = true;
+      enableFishIntegration = true;
+      enableBashIntegration = true;
+
+      settings = {
+        color = {
+          theme = "custom";
+        };
       };
     };
   };
