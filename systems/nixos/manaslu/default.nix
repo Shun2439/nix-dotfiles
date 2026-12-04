@@ -245,6 +245,10 @@
     rclone # for gdrive
     # comma は home-manager の programs.nix-index-database.comma で入れる
     # (nix-index の DB を参照するラップ版)。
+    # SDDM greeter (weston) がカーソルを描画できるよう、カーソルテーマを
+    # system-wide にも入れる。home-manager の shun ユーザーには既に入っているが、
+    # greeter は sddm ユーザーで動くため /run/current-system/sw/share/icons に必要。
+    oreo-cursors-plus
     # iPhone のペアリング確認用 (idevicepair pair / ideviceinfo)
     libimobiledevice
     # niri が PATH から自動起動する XWayland。X11 専用アプリ (Discord 等) 用。
@@ -301,6 +305,12 @@
       Users = {
         RememberLastUser = true;
         DefaultUser = "shun";
+      };
+      Theme = {
+        # greeter 起動前に XCURSOR_THEME/SIZE を設定する。これを設定しないと
+        # weston が "default" (実体なし) にフォールバックし、カーソルが表示されない。
+        CursorTheme = "oreo_spark_black_bordered_cursors";
+        CursorSize = 24;
       };
     };
   };
