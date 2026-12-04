@@ -93,8 +93,51 @@
           config,
           lib,
           pkgs,
+          system,
           ...
         }:
+        let
+          # `nix run .#emacs` / `nix run .#nvim` 用のエディタ環境。ホストの
+          # home-manager 設定から独立した最小構成で評価するので、どのマシンでも
+          # 同じものを起動できる。重いパッケージ群はホスト側と同じ
+          # nixpkgs/設定ファイルから作られるため、通常はビルド済みの store path
+          # がそのまま使われる。
+          mkStandaloneHome =
+            modules:
+            (inputs.home-manager.lib.homeManagerConfiguration {
+              pkgs = import inputs.nixpkgs {
+                inherit system;
+                config.allowUnfree = true;
+              };
+              modules = [ ./configs/home-manager/standalone.nix ] ++ modules;
+            }).config;
+
+          # Doom Emacs
+          doom-emacs =
+            (mkStandaloneHome [
+              inputs.nix-doom-emacs-unstraightened.homeModule
+              ./configs/home-manager/emacs
+            ]).programs.doom-emacs;
+
+          # DOOMLOCALDIR は home-manager が評価時に絶対パスで埋め込むため、
+          # 別ユーザーのマシンでも動くように $HOME 基準へ差し替える。
+          emacs = pkgs.symlinkJoin {
+            name = "emacs-doom";
+            paths = [ doom-emacs.finalEmacsPackage ];
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            postBuild = ''
+              wrapProgram $out/bin/emacs \
+                --run 'export DOOMLOCALDIR="''${DOOMLOCALDIR:-$HOME/.local/share/nix-doom}"'
+            '';
+          };
+
+          # Nixvim
+          nvim =
+            (mkStandaloneHome [
+              inputs.nixvim.homeModules.nixvim
+              ./configs/home-manager/neovim
+            ]).programs.nixvim.build.package;
+        in
         {
           pre-commit = {
             check.enable = true;
@@ -160,11 +203,30 @@
 
           formatter = pkgs.nixfmt;
 
-          apps.rebuild = {
-            type = "app";
-            program = "${pkgs.writeShellScript "rebuild-nixos" ''
-              exec sudo nixos-rebuild switch --flake .
-            ''}";
+          packages = {
+            inherit emacs nvim;
+            doom = doom-emacs.finalDoomPackage;
+          };
+
+          apps = {
+            emacs = {
+              type = "app";
+              program = "${emacs}/bin/emacs";
+            };
+            nvim = {
+              type = "app";
+              program = "${nvim}/bin/nvim";
+            };
+            doom = {
+              type = "app";
+              program = "${doom-emacs.finalDoomPackage}/bin/doom";
+            };
+            rebuild = {
+              type = "app";
+              program = "${pkgs.writeShellScript "rebuild-nixos" ''
+                exec sudo nixos-rebuild switch --flake .
+              ''}";
+            };
           };
         };
       flake = {

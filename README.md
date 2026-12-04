@@ -36,6 +36,27 @@ To apply the NixOS configuration:
 sudo nixos-rebuild switch --flake .#<hostname>
 ```
 
+### Run the editors without installing them
+
+```bash
+# Doom Emacs
+nix run .#emacs                              # this repo
+nix run github:Shun2439/nix-dotfiles#emacs   # any machine with Nix
+nix run .#emacs -- path/to/file.org          # pass arguments through
+nix run .#doom -- sync                       # Doom CLI (doom sync etc.)
+
+# Nixvim
+nix run .#nvim                               # this repo
+nix run github:Shun2439/nix-dotfiles#nvim    # any machine with Nix
+nix run .#nvim -- path/to/file               # pass arguments through
+```
+
+Both outputs build the same configuration as the host profiles
+(`configs/home-manager/emacs` and `configs/home-manager/neovim`) in a
+standalone home-manager setup, so their package closures are shared with the
+installed ones. For Doom, `DOOMLOCALDIR` defaults to
+`$HOME/.local/share/nix-doom` and can be overridden via the environment.
+
 ## References
 
 [^1]: [Emacs/Org mode - TeX Wiki](https://texwiki.texjp.org/?Emacs%2FOrg%20mode#h20d131a)
