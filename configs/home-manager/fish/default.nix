@@ -50,7 +50,7 @@
     plugins = with pkgs.fishPlugins; [
       {
         name = "spark";
-        src = spark.src;
+        inherit (spark) src;
       }
       # {
       #   name = "puffer";
@@ -59,15 +59,15 @@
       # { name = "async-prompt"; src = async-prompt.src; } # Not work correctly, no idea
       {
         name = "sponge";
-        src = sponge.src;
+        inherit (sponge) src;
       }
       {
         name = "grc";
-        src = grc.src;
+        inherit (grc) src;
       }
       {
         name = "forgit";
-        src = forgit.src;
+        inherit (forgit) src;
       }
     ];
 
