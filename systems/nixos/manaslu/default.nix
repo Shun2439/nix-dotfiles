@@ -51,6 +51,41 @@
     memoryPercent = 25;
   };
 
+  # --- メモリ枯渇で OS ごと固まる対策 ---
+  #
+  # Brave で RAM + swap (zram 3.8G + swapfile 4G) を使い切ると reclaim が
+  # 進まなくなり、OOM killer も動けないまま OS が応答しなくなる
+  # (= 電源長押ししかない) ことがあるため、二段構えで守る。
+  #
+  # 1) 詰まっても復帰できるようにする。
+  #    systemd の 50-default.conf が kernel.sysrq = 16 (sync のみ) を設定して
+  #    いるので、既定では Alt+SysRq+f (OOM killer) も REISUB も効かない。
+  boot.kernel.sysctl."kernel.sysrq" = 1;
+
+  # 2) 限界に達する前に earlyoom に Brave を落とさせる。
+  #    systemd-oomd と二重に動かすとどちらが撃つか読めないので oomd は無効化。
+  #    (oomd は user.slice を既定で管理しないため、これまで何もしていなかった)
+  services.earlyoom = {
+    enable = true;
+    # 閾値は「user 空間 ≈ 14GiB / swap 7.8GiB」に対する割合。
+    # 両方下回ったときだけ発動する (片方だけでは動かない)。
+    freeMemThreshold = 12; # available < 約 1.7GiB で SIGTERM
+    freeMemKillThreshold = 6; # < 約 0.85GiB で SIGKILL
+    freeSwapThreshold = 8; # free swap < 約 620MiB で SIGTERM
+    freeSwapKillThreshold = 4; # < 約 310MiB で SIGKILL
+    enableNotifications = true; # 何が落ちたかデスクトップ通知で分かる
+    extraArgs = [
+      # NOTE: `-g` (プロセスグループごと kill) は使わない。
+      # niri は子プロセスを自分と同じ PGID で起動するため
+      # (例: wezterm-gui の PGID = niri の PID)、-g だとセッションごと死ぬ。
+      "--prefer"
+      "(^|/)(brave|chrome|chromium)$"
+      "--avoid"
+      "(^|/)(niri|dms|quickshell|systemd|sshd|sddm|emacs)$"
+    ];
+  };
+  systemd.oomd.enable = false;
+
   # Btrfs の週次スクラブ (サイレントなデータ化け・SSD 劣化の早期発見)
   services.btrfs.autoScrub = {
     enable = true;
