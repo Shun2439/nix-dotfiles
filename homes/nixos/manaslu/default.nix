@@ -23,6 +23,13 @@
 
     ../../../configs/home-manager/ssh
   ];
+
+  # eGPU (RTX 3070 Ti) を CUDA で使う
+  localLlm.backend = "cuda";
+  # 8GB VRAM に 8B + 32k を収めるため KV は q4_0 にする
+  localLlm.contextSize = 32768;
+  localLlm.kvCacheType = "q4_0";
+
   home = rec {
     username = "shun";
     homeDirectory = "/home/${username}";

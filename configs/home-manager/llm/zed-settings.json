@@ -41,9 +41,10 @@
         "api_url": "http://127.0.0.1:8080/v1",
         "available_models": [
           {
-            "name": "qwen3-4b",
-            "display_name": "Qwen3 4B (local)",
-            "max_tokens": 8192,
+            "name": "local",
+            "display_name": "Local (llama.cpp)",
+            // localLlm.contextSize と一致させる (manaslu は 32768)
+            "max_tokens": 32768,
             "max_output_tokens": 4096
           }
         ]

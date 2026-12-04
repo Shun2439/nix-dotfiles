@@ -1,5 +1,13 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  // このファイルはテンプレート。HM の llm モジュールがプレースホルダを
+  // 実値に置換して配置する。
+  // 値はサーバ側の --ctx-size (localLlm.contextSize) と必ず一致させること。
+  "compaction": {
+    // 既定は keep 15k / buffer 16k 以上で、8k 窓では即発動してしまう。
+    "keep": { "tokens": @KEEP@ },
+    "buffer": @BUFFER@
+  },
   "providers": {
     "llama-cpp": {
       "name": "llama.cpp (local)",
@@ -10,12 +18,15 @@
         "timeout": false
       },
       "models": {
-        "qwen3-4b": {
-          "name": "Qwen3 4B Instruct 2507 (local)",
-          "modelID": "qwen3-4b",
+        // サーバ側の --alias と一致させる (モデルを差し替えても名前は固定)
+        "local": {
+          "name": "Local model (llama.cpp)",
+          "modelID": "local",
           "limit": {
-            "context": 8192,
-            "output": 4096
+            "context": @CONTEXT@,
+            // input も明示しないと他の limit に引っ張られる
+            "input": @CONTEXT@,
+            "output": @OUTPUT@
           }
         }
       }

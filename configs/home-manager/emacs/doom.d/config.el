@@ -546,7 +546,7 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
       :endpoint "/v1/chat/completions"
       :stream t
       :key "sk-local"
-      :models '("qwen3-4b")))
+      :models '("local")))
 
   (setq
    ;; gptel-api-key 'auth-source
@@ -562,7 +562,7 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
         (setq gptel-backend my/gptel-gemini-backend
               gptel-model 'gemini-2.5-flash)
       (setq gptel-backend my/gptel-llama-backend
-            gptel-model 'qwen3-4b))
+            gptel-model 'local))
     (message "gptel: %s (%s)" (gptel-backend-name gptel-backend) gptel-model))
 
   (map! "C-c L" #'my/gptel-toggle-local))

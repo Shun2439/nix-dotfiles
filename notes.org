@@ -182,6 +182,28 @@ CLOSED: [2026-11-04 水 13:40]
   target が inactive に戻るたびに再発火するため `systemctl --user stop` と
   喧嘩し、サービスが短命だと再起動ループになる (実測で 2 秒毎に再発火)。
   待ちループを持つラッパー + 通常の service の方が素直。
+** ローカル LLM (llama.cpp)
+:LOGBOOK:
+- Note taken on [2026-12-04 金] \\
+  opencode で 8k 窓だと compaction が即発動して使い物にならなかったため、
+  ctx を 32k に広げて compaction 設定を窓に合わせた。
+:END:
+- バックエンドは `localLlm.backend` で切替 (cuda / vulkan / cpu、既定 vulkan)。
+  manaslu は eGPU の RTX 3070 Ti を CUDA で使う。
+- モデル: CUDA = Qwen3-8B Q4_K_M (4.7GB)、Vulkan = Qwen3-4B-Instruct-2507。
+  クライアントから見える名前は `local` で固定 (opencode / Zed / gptel)。
+- 8GB VRAM の制約:
+  - 8B Q4 4.7GB + KV 32k を q8_0 にすると ~8GB で OOM しやすい。
+  - manaslu は `localLlm.contextSize = 32768`, `localLlm.kvCacheType = "q4_0"`。
+  - 32k は Qwen3-8B のネイティブ窓 (それ以上は YaRN が必要)。
+- opencode v2 の compaction 既定は `keep.tokens = 15000`,
+  `buffer = 15% (最低16k)`。8k 窓では成立しないため、HM が `opencode.jsonc` の
+  プレースホルダを実値に置換する (32k なら keep 6000 / buffer 6553 / output 4096)。
+- 症状の実例: `request (36874 tokens) exceeds the available context size
+  (8192 tokens)`。プロンプトは数ターンで 4.5k〜7k に達していた。
+- 確認: `llm-status` と `nvidia-smi --query-gpu=memory.used --format=csv`。
+- Vulkan/CPU ホストは `/dev/nvidia0` を待たずに起動するようにした
+  (以前は eGPU 前提の待ちループで、NVIDIA の無いホストでは起動しなかった)。
 ** Btrfs
 #+begin_src nix
 services.btrfs.autoScrub = {
