@@ -26,12 +26,6 @@
       };
     };
     interactiveShellInit = ''
-      # Fisher bootstrap - runs once on first shell startup
-      if not functions -q fisher
-        set --export fisher_path $HOME/.config/fish
-        curl -sL https://raw.githubusercontent.com/jorgebucaran/fisher/main/functions/fisher.fish | source
-      end
-
       set -gx GPG_TTY (tty)
 
       # Emacs daemon is managed by nix-doom-emacs-unstraightened
@@ -96,4 +90,11 @@
       ${pkgs.niri}/bin/niri completions fish > $out
     ''
   );
+
+  # fisher 関数はビルド時に固定する（起動時に curl で取得するとオフラインで
+  # シェル起動が固まるため）。fisher_path は既定で $__fish_config_dir。
+  xdg.configFile."fish/functions/fisher.fish".source = pkgs.fetchurl {
+    url = "https://raw.githubusercontent.com/jorgebucaran/fisher/4.4.8/functions/fisher.fish";
+    hash = "sha256-D7bIGuMAPpW1Zxdm+mwlw1lwZuKZZbd3L2wbAHOHNW0=";
+  };
 }
