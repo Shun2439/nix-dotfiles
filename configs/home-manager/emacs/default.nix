@@ -91,6 +91,7 @@ in
     typescript-language-server
 
     # Go
+    go
     gopls
     gomodifytags
     gotests

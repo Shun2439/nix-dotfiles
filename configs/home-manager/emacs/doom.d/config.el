@@ -324,7 +324,20 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
 ;; `locate` is not installed, so `SPC f l` / `SPC s f` (consult-locate) failed
 ;; with "Error running timer: (file-missing ... \"locate\")". Search with fd.
 (after! consult
-  (setq consult-locate-args "fd --full-path --color never"))
+  (setq consult-locate-args "fd --full-path --color never")
+
+  ;; `SPC s D` (consult-ripgrep) opens Org files folded because of
+  ;; `org-startup-folded' (content).  Jumping to a match then leaves the
+  ;; section body collapsed.  Reveal the target entry after every jump.
+  (defun shun/org-reveal-after-consult-jump ()
+    "Reveal the Org entry at point after a Consult jump."
+    (when (derived-mode-p 'org-mode)
+      ;; `org-reveal' only shows the heading itself when point is on a
+      ;; heading, so expand the whole section in that case.
+      (if (org-at-heading-p)
+          (org-fold-show-subtree)
+        (org-reveal))))
+  (add-hook 'consult-after-jump-hook #'shun/org-reveal-after-consult-jump))
 
 ;; LSP settings
 (setq lsp-headerline-breadcrumb-enable t
@@ -340,12 +353,6 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
       lsp-ui-sideline-show-hover nil
       lsp-ui-sideline-show-code-actions nil)
 
-(use-package! org-drill
-  :config
-  (setq org-drill-scope 'directory) ; 現在のディレクトリ内の全ファイルから出題
-  ;; 必要に応じて追加設定
-  )
-
 (use-package! auto-sudoedit
   :config
   (auto-sudoedit-mode 1))
@@ -360,7 +367,17 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
 ;;   (setq nyan-animate-nyancat t))
 
 (use-package! org-modern
-  :hook (org-mode . org-modern-mode))
+  :hook (org-mode . org-modern-mode)
+  :config
+  ;; org-indent-mode 有効時は org-modern 側のフリンジ罫線は自動で無効。
+  ;; 行高さ依存で崩れやすいので明示的に切っておく。
+  (setq org-modern-block-fringe nil
+        ;; #+begin_/ #+end_ は隠したまま、quote だけ目立つ記号を前置する。
+        ;; 他のブロック (src など) は従来通りブロック名のみ表示。
+        ;; 忘れずに (t . t) を入れる: 該当エントリが無いと org-modern は
+        ;; ブロック名に何も付けず素の #+begin_quote を出してしまう。
+        org-modern-block-name '(("quote" . ("“" "”"))
+                                (t . t))))
 
 (use-package! org-link-beautify
   :after org
@@ -418,8 +435,8 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
 (after! indent-bars
   (setq indent-bars-highlight-current-depth
         '(:color "#89b4fa"   ; Mocha Blue
-          :blend 0.7         ; 0=ベース色のまま / 1=指定色そのまま
-          :width 0.25)))     ; Doom のベースは 0.15 なので少し太く
+                 :blend 0.7         ; 0=ベース色のまま / 1=指定色そのまま
+                 :width 0.25)))     ; Doom のベースは 0.15 なので少し太く
 
 ;; diff-hl (vc-gutter): 変更マークを見やすく
 ;; Doom の `+pretty' は細い棒 + 既定色 (green4/red3/blue3) なので、
@@ -588,7 +605,13 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
   :hook (org-mode . org-fragtog-mode))
 
 (use-package! org-modern-indent
-  :hook (org-mode . org-modern-indent-mode))
+  :hook (org-mode . org-modern-indent-mode)
+  :config
+  ;; このバージョンの face 名は `omi/bracket-line' ではなく
+  ;; `org-modern-indent-bracket-line'。既定で org-meta-line
+  ;; (→ font-lock-comment-face = :slant italic) を継承するため、
+  ;; ╭ │ ╰ が斜体になり │ が / に見える。slant だけ戻す。
+  (set-face-attribute 'org-modern-indent-bracket-line nil :slant 'normal))
 
 ;; Subtle 80-column guide in code buffers (no fill-column module in this Doom)
 (add-hook 'prog-mode-hook #'display-fill-column-indicator-mode)
