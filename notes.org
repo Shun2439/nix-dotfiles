@@ -94,6 +94,16 @@ CLOSED: [2026-11-04 水 13:40]
 
   # 行番号指定以外に方法は？
 :END:
+** 更新・検証フロー (runbook)
+~flake.lock~ を更新したときやモジュールを大きく触ったときは、実機 switch の前に
+評価だけ通しておくと安全。
+1. ~nix flake update~（任意。更新しないなら 2 へ）
+2. ~nix flake check~（lint + pre-commit チェック + 全ホスト/home の評価）
+   - ビルドまで走らせたくない場合は ~nix flake check --no-build~
+3. ~nix run .#rebuild~（または ~nixos-rebuild switch~ / ~home-manager switch~）
+
+~git push~ 時は pre-push フック（~eval-flake~）が ~nix flake check --no-build~ を
+自動実行するので、評価が壊れた push は止まる。
 ** eGPU (Akitio Node Titan + RTX 4060)
 :LOGBOOK:
 - Note taken on [2026-11-14 土] \\
