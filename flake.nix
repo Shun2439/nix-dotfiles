@@ -91,6 +91,7 @@
       perSystem =
         {
           config,
+          lib,
           pkgs,
           ...
         }:
@@ -100,6 +101,7 @@
             settings.hooks = {
               nixfmt.enable = true;
               deadnix.enable = true;
+              statix.enable = true;
               check-merge-conflicts.enable = true;
               detect-private-keys.enable = true;
               check-added-large-files.enable = true;
@@ -116,8 +118,31 @@
                   "SC1090"
                 ];
               };
+              eval-flake = {
+                enable = true;
+                name = "nix flake check (evaluate only)";
+                entry = "nix flake check --no-build --keep-going";
+                pass_filenames = false;
+                always_run = true;
+                stages = [ "pre-push" ];
+              };
             };
           };
+
+          # Evaluate every host/home config without building anything, so
+          # `nix flake check` fails fast on module-tree breakage (typos, missing
+          # files, option errors) that would otherwise only surface at rebuild.
+          #
+          # NOTE: drv のパスをビルドスクリプトに埋めると、`--no-build` 時に
+          # 未 instantiate の drv を入力として要求して落ちる。評価の強制は
+          # deepSeq で行い、derivation 自体は空にする。
+          checks.eval-all =
+            let
+              drvs =
+                lib.mapAttrsToList (_: cfg: cfg.config.system.build.toplevel.drvPath) self.nixosConfigurations
+                ++ lib.mapAttrsToList (_: cfg: cfg.activationPackage.drvPath) self.homeConfigurations;
+            in
+            builtins.deepSeq drvs (pkgs.runCommandLocal "eval-all" { } "touch $out");
 
           devShells.default = pkgs.mkShell {
             name = "nix-dotfiles";

@@ -1,0 +1,15 @@
+# statix の lint 設定。
+#
+# empty_pattern (W10): NixOS / home-manager のモジュールは `{ ... }:` を
+#   引数に取るのが慣例で、statix はそれを「空パターン」と誤検知する。
+#
+# repeated_keys (W20): NixOS 設定は `services.foo.enable = ...` を並べるのが
+#   標準的で、1つの attrset にまとめるとかえって見通しが悪くなる。
+#   重複キー自体は Nix の評価上も問題ない。
+disabled = [
+  "empty_pattern",
+  "repeated_keys",
+]
+
+# statix は既定で .gitignore を尊重するが、明示しておく。
+ignore = [".direnv"]
