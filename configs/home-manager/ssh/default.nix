@@ -24,5 +24,6 @@
         user = "hacker";
         identityFile = "~/.ssh/id_ed25519_pwn";
       };
+    };
   };
 }
