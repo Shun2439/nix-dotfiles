@@ -24,6 +24,7 @@
     ../../../configs/nixos/core/nix.nix
     ../../../configs/nixos/core/storage.nix
     ../../../configs/nixos/core/docker.nix
+    ../../../configs/nixos/core/secrets.nix
   ];
 
   # Bootloader.

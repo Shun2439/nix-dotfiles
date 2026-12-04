@@ -1,0 +1,15 @@
+keys:
+  # manaslu のホスト鍵 (/etc/ssh/ssh_host_ed25519_key) から導出。
+  # sops-nix はこの鍵で activation 時に復号する。
+  - &manaslu-host age1zms9923z7d0jesre07up7vsahvhm3f6x3tlntelg9z6lx609lq0qz69dux
+
+  # 復旧用のユーザー鍵 (~/.config/sops/age/keys.txt)。
+  # ホスト鍵を失った (再インストール等) ときはこちらで復号し、再暗号化する。
+  - &shun age1e94g2fq84lgdazvkykkzzzlgchu9r8qa885wr2swhdt44jycla4qyygqx0
+
+creation_rules:
+  - path_regex: secrets/manaslu\.yaml$
+    key_groups:
+      - age:
+          - *manaslu-host
+          - *shun

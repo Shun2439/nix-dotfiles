@@ -86,6 +86,12 @@ CLOSED: [2026-11-04 水 13:40]
 :END:
 * Log
 :LOGBOOK:
+- Note taken on [2026-11-18 水 11:48] \\
+  sops-nix / agenix はなに？
+
+  - A1. nix-index-database を input に追加
+  - A3. direnv 化
+  - プラン B: sops-nix
 - Note taken on [2026-11-02 月 09:48] \\
   LUKS?
 - Note taken on [2026-10-09 金 11:43] \\
