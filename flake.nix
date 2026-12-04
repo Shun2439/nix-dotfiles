@@ -14,6 +14,18 @@
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-24.11";
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
+    # 週次でビルドされる nix-index DB。flakes では programs.command-not-found の
+    # dbPath がチャンネル内を指して存在しないため、こちらで置き換える。
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # llama.cpp 0.7.0+ only (tolerates unanchored JSON Schema patterns used by
     # AI clients). Keeps the main nixpkgs pin untouched.
     nixpkgs-llama.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -51,6 +63,11 @@
     # このリポジトリの nixpkgs は quickshell 0.3.0 で DMS 2.x には古いため、
     # DMS 側の pin (quickshell 0.3.2) でビルドしたものを使う。
     dms.url = "github:AvengeMedia/DankMaterialShell/v2.1.2";
+
+    # Dux Calendar (dcal) — DMS の Todo Planner / カレンダーカードの同期バックエンド。
+    # homeModules.dank-calendar がビルド用 pkgs を引数で受け取るため、nixpkgs の
+    # follows は不要 (ホスト側の pkgs で dcal + dux-qt-base をビルドする)。
+    dcal.url = "github:duxlabs-dev/dux-calendar";
     late-sh = {
       url = "github:mpiorowski/late-sh";
       inputs.rust-overlay.follows = "rust-overlay";
