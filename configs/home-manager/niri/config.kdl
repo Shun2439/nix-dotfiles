@@ -4,6 +4,9 @@
 // https://yalter.github.io/niri/Configuration:-Introduction
 
 include optional=true "~/.config/niri/monitor.kdl"
+// eGPU に connected な出力がある場合だけ render-drm-device を指定する。
+// 中身はログイン時に niri-select-gpu が生成する (systems/nixos/manaslu/niri-egpu.nix)。
+include optional=true "~/.config/niri/gpu.kdl"
 
 // Input device configuration.
 // Find the full list of options on the wiki:
@@ -674,8 +677,9 @@ binds {
     Mod+Shift+P { power-off-monitors; }
 }
 
-// 描画 GPU は niri の自動選択に任せる (出力が繋がっている GPU が選ばれる)。
-// eGPU の PCI アドレスはエンクロージャ・GPU・起動順・挿し順で変わるため、
-// render-drm-device で固定しない。
-// 外部モニタを本体側 (iGPU) に挿せば iGPU 描画になり eGPU は LLM 専用になる。
-// eGPU 側にモニタを挿した場合だけ eGPU 描画になる。
+// 描画 GPU は niri-select-gpu が生成する gpu.kdl で決める。
+// niri の既定は udev の primary GPU (= iGPU) 固定で、起動時にしか選ばれない。
+// eGPU 側に外部モニタを挿したまま iGPU で描画すると、毎フレーム TB3 越しの
+// コピーになってカクつくため、eGPU に connected な出力がある場合だけ eGPU を
+// 描画 GPU にする。eGPU の PCI アドレスはエンクロージャ・TB ポートで変わるので
+// 固定値は書かない。

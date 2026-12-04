@@ -110,8 +110,14 @@ CLOSED: [2026-11-04 水 13:40]
 
 ~git push~ 時は pre-push フック（~eval-flake~）が ~nix flake check --no-build~ を
 自動実行するので、評価が壊れた push は止まる。
-** eGPU (Akitio Node Titan + RTX 4060)
+** eGPU (Razer Core X + RTX 3070 Ti / Akitio Node Titan + RTX 4060)
 :LOGBOOK:
+- Note taken on [2026-11-22 日] \\
+  外部モニタを eGPU 側に挿したまま iGPU 描画だと、外部のフレームが毎フレーム
+  TB3 越しのコピーになってカクつく。ログイン時に NVIDIA の render node を
+  検出して `gpu.kdl` を生成する方式にした
+  ([[file:systems/nixos/manaslu/niri-egpu.nix][niri-egpu.nix]])。
+  現在は Razer Core X + RTX 3070 Ti を接続、Node Titan + 4060 は予備。
 - Note taken on [2026-11-14 土] \\
   Razer Core X + RTX 3070 Ti から Akitio Node Titan + RTX 4060 に変更。
   3070 Ti と Razer 側は予備として残すので、設定は GPU 機種・エンクロージャに
@@ -119,7 +125,7 @@ CLOSED: [2026-11-04 水 13:40]
 :END:
 *** 症状
 - 筐体と GPU を替えたらデスクトップ全体の描画が重くなった。
-  `nvidia-smi` は idle でも util 90%・P0 固定、libinput が
+  `nvidia-smi` は idle でも util 90%・ P0 固定、libinput が
   `event processing lagging behind by 60-90ms` を連発していた。
 *** 原因
 - niri が eGPU 上で描画し、内蔵パネル (i915) のフレームを毎フレーム
@@ -132,12 +138,41 @@ CLOSED: [2026-11-04 水 13:40]
 *** 対応
 - 外部モニタを本体側 (iGPU) に接続 → niri は iGPU 描画 (`renderD128`)、
   eGPU は LLM 専用。idle の GPU util は 0% になり vblank 警告も消えた。
-- `render-drm-device` を削除。eGPU の PCI アドレスはエンクロージャ・
-  挿し順で変わるので固定しない (出力のある GPU が自動選択される)。
+- `render-drm-device` を config.kdl から削除 (2026-11-14)。ただし niri の既定は
+  「出力のある GPU を自動選択」ではなく *udev の primary GPU (= iGPU) 固定*。
+  モニタを eGPU 側に挿すだけでは iGPU 描画のままで、外部が TB3 コピーになる。
 - llama-server は `/dev/nvidia0` が現れるまで待つラッパー経由で起動する方式に
   変更。eGPU 未接続ならモデルをロードせず、抜き差しにも追従する。
-- モニタを eGPU 側に挿せば eGPU 描画に戻る (3070 Ti でゲームする場合など)。
+- 2026-11-22: ログイン時に eGPU を検出して `render-drm-device` を書く方式に
+  変更 (下記)。外付けモニタを eGPU 側に挿したときだけ eGPU 描画になる。
   そのときだけ `nvidia.nix` の `GLVidHeapReuseRatio` プロファイルが効く。
+*** 描画 GPU の自動選択 (2026-11-22)
+- [[file:systems/nixos/manaslu/niri-egpu.nix][niri-egpu.nix]] の `niri-select-gpu` が
+  ログイン直前に `~/.config/niri/gpu.kdl` を生成し、`config.kdl` が
+  `include optional=true` で読み込む。
+- 条件: `device/vendor == 0x10de` かつ connected なコネクタがあるカード。
+  そのときだけ `/dev/dri/by-path/pci-<PCIアドレス>-render` を書く。
+  該当なしなら空ファイル → 既定 (iGPU)。
+- PCI アドレスはエンクロージャ・TB ポートで変わる (`03:00.0` ⇔ `2d:00.0`)
+  ので、sysfs から毎回解決する。固定値を書かない。
+- `niri-session` をラップして検出を挟む (`programs.niri.package` を差し替え)。
+- 注意: 起動時にしか選ばれないため、ログイン後に eGPU を挿した場合は再ログイン。
+- 確認: `journalctl --user -b | grep "using as the render node"`
+  (renderD128 = iGPU, renderD129 = NVIDIA)。
+- 外部と内蔵を併用すると、eGPU 描画時は内蔵側が TB3 コピーになる。
+  ゲーム時は DMS の Displays か `monitor-switch` (Mod+P) で External only にする。
+- eGPU 上の HDMI は preferred の 60Hz になる。75Hz が要るなら DMS の Displays で
+  1920x1080@74.973 を選ぶ (DMS が monitors.json に保存する)。
+*** Windows 側 (デュアルブート)
+- 外部モニタは eGPU 側に挿したまま。ゲームはそのモニタで動かすのが最速
+  (内蔵パネルだと iGPU 経由のコピーが入る)。
+- BIOS: Thunderbolt Security Level = No Security / User Authorization、
+  Thunderbolt Boot Support があれば有効化。Above 4G Decoding / ReBAR も有効化。
+- Windows: NVIDIA ドライバを導入。設定 → システム → ディスプレイ → グラフィックス
+  でゲームを「高パフォーマンス」に。電源プランは高パフォーマンス。
+- Fast Startup は無効 (デュアルブート時の NTFS ロック回避)。
+- EFI エントリは systemd-boot の `extraEntries` で追加済み。Windows Update で
+  上書きされる問題は未解決 ([[file:systems/nixos/manaslu/default.nix][default.nix]])。
 *** メモ
 - 外付けモニタは 2560x1600@60 で、TGL の HDMI 2.0 ではこれが上限。
   高リフレッシュが必要なら eGPU 側に挿す必要がある。
