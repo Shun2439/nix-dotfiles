@@ -197,6 +197,7 @@
                   inputs.nixvim.homeModules.nixvim
                   inputs.nix-doom-emacs-unstraightened.homeModule
                   inputs.dms.homeModules.dank-material-shell
+                  inputs.dcal.homeModules.dank-calendar
                   inputs.nix-index-database.homeModules.default
                   # niri 連携モジュール (homeModules.niri) は import しない:
                   # niri-flake 前提で config.lib.niri を参照するため。
