@@ -18,6 +18,7 @@
     ../../../configs/home-manager/dcal
     ../../../configs/home-manager/gui-utils
     ../../../configs/home-manager/gui-utils/wayland.nix
+    ../../../configs/home-manager/minecraft
     ../../../configs/home-manager/polkit-agent
     ../../../configs/home-manager/recording
 
