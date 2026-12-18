@@ -17,7 +17,6 @@
     { device = "/dev/disk/by-uuid/7943d65b-aeed-46eb-ac4e-a07e09ce9898";
       fsType = "btrfs";
       options = [
-      	"subvol=@"
 	"compress=zstd:3"
       ];
     };

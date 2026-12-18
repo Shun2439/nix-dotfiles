@@ -7,7 +7,7 @@
 - マシン: HP EliteDesk 800 G5 TWR
 - CPU: Intel Core i5-9500 (6C/6T, UHD 630 / Quick Sync)
 - RAM: 16GB ×2 = 32GB
-- OS: NVMe 512GB (btrfs, =subvol=@= + =compress=zstd:3=)
+- OS: NVMe 512GB (btrfs、root はトップレベル + =compress=zstd:3=。=home= / =nix= はサブボリューム)
 - データ: 3.5インチ 1TB ×2 → ZFS mirror (=tank=)
   - SATA ケーブル到着待ちのため未接続・未設定
 - NIC: 1GbE (I219-LM)
@@ -19,7 +19,7 @@
 
 ** 方針
 
-- OS の NVMe は btrfs（manaslu と同様に =subvol=@= + =compress=zstd:3=、週次 scrub）
+- OS の NVMe は btrfs（root はトップレベル + =compress=zstd:3=、週次 scrub）
 - HDD の SATA ケーブル到着までは ZFS / Samba / Immich / Navidrome を無効化し、AdGuard Home のみ有効
 - RTX 4060 は HDMI 出力補助の一時挿入でドライバは入れない（将来は Tailscale SSH で操作）
 - ZFS mirror を =tank= に作成
@@ -33,7 +33,7 @@
 
 - =flake.nix= — =nixosConfigurations.denali= を追加
 - =systems/nixos/denali/default.nix= — ホスト設定
-- =systems/nixos/denali/hardware-configuration.nix= — 実機で生成したもの（btrfs =@= / =home= / =nix=）
+- =systems/nixos/denali/hardware-configuration.nix= — 実機で生成したもの（root は btrfs トップレベル、/home と /nix はサブボリューム）
 - =configs/nixos/nas/zfs.nix=
 - =configs/nixos/nas/samba-server.nix=
 - =configs/nixos/nas/immich.nix=
@@ -64,9 +64,12 @@
 
 ** 1. NixOS を最小構成でインストール
 
-NVMe に ESP 1GB + btrfs root（=subvol=@=）でインストールする。
-=btrfs subvolume create /mnt/@= してからマウントし、生成された
-=hardware-configuration.nix= の root に =subvol=@= と =compress=zstd:3= を追記する。
+NVMe に ESP 1GB + btrfs root（トップレベル、=subvolid=5=）でインストールする。
+生成された =hardware-configuration.nix= の root に =compress=zstd:3= を追記する。
+
+> root に =subvol=@= を指定すると実機では =Failed to mount /sysroot= で
+> 起動できなくなる（=@= サブボリュームは実際には使われていない）。
+> =/home= と =/nix= だけ =subvol=home= / =subvol=nix= のサブボリュームを使う。
 
 #+begin_src shell
 sudo nixos-generate-config --root /mnt
