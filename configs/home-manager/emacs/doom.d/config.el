@@ -379,10 +379,6 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
         org-modern-block-name '(("quote" . ("“" "”"))
                                 (t . t))))
 
-(use-package! org-link-beautify
-  :after org
-  :hook (org-mode . org-link-beautify-mode))
-
 ;; transparent
 (set-frame-parameter nil 'alpha-background 88)
 (add-to-list 'default-frame-alist '(alpha-background . 88))
