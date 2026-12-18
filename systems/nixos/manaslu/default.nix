@@ -39,6 +39,12 @@
     '';
   };
 
+  # Fujitsu BIOS の IgfxSsdt が eDP の VDD (VDDE) を勝手に落としてしまう
+  # AML バグへの対策。VDDE 操作を削除した SSDT を initrd 経由で上書きする
+  # (詳細は ./acpi/IgfxSsdt.dsl の先頭コメント)。ACPI_TABLE_UPGRADE は
+  # カーネル既定で有効。
+  boot.initrd.prepend = lib.mkOrder 2 [ "${pkgs.callPackage ./acpi { }}" ];
+
   swapDevices = [
     {
       device = "/var/lib/swapfile";

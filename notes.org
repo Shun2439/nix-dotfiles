@@ -363,3 +363,36 @@ reboot
 - [ ] TTY のキー配列が us のまま。~console.keyMap = "jp106"~ を追加
 - [ ] NixOS 側で ~programs.fish.enable~ が無く ~ignoreShellProgramCheck~ で回避している。
       有効化すれば ~/etc/shells~ にも入り、検査の無効化も不要になる
+** Fujitsu BIOS の eDP VDD バグ (Lock and Suspend から復帰できない)
+:LOGBOOK:
+- Note taken on [2026-12-18 金 11:00] \\
+  ACPI override 適用後、警告・リンクトレーニングエラーともに消失。
+  Lock and Suspend からの復帰も複数回成功。
+:END:
+*** 症状
+- Lock and Suspend (~systemctl suspend~) からたまに復帰できず、内蔵ディスプレイが
+  黒画面のままになる（システム自体は復帰しており、ロック画面は動作している）
+- カーネルログ:
+  - 起動時: ~drm_WARN_ON(intel_dp->pps.vdd_wakeref)~
+    (~intel_pps_vdd_on_unlocked~)
+  - suspend 時: ~i915 raw-wakerefs=1 wakelocks=1 on cleanup~
+    (~intel_runtime_pm_driver_release~)
+  - 復帰失敗時: ~[CONNECTOR:342:eDP-1] ... [DPRX] Failed to enable link training~ と
+    ~Failed to read DPCD register 0x60~
+*** 原因
+- Fujitsu Tiger Lake / Alder Lake の BIOS に入っている AML バグ。
+  ~IgfxSsdt~ (SSDT4) の ~_DOD~ と ~GLID~ が、i915 のドライバ準備完了フラグ
+  (~PDRD() == 0~) のときに eDP パネルの VDD (~VDDE~) を勝手に落としてしまう。
+  i915 のパネル電源シーケンスと競合し、s2idle 復帰時にリンクトレーニングが失敗する。
+- 参考: [[https://gitlab.freedesktop.org/drm/i915/kernel/-/issues/7402][drm/i915#7402]]
+  / [[https://wiki.archlinux.org/title/Fujitsu_Lifebook_U9311][ArchWiki: Fujitsu Lifebook U9311]]
+*** 対応
+- firmware の ~IgfxSsdt~ を逆アセンブルし、~VDDE = Zero~ / ~Sleep (0x01F4)~ ブロックを
+  削除、OEM Revision を 0x3000 → 0x3001 に上げたものを
+  [[file:systems/nixos/manaslu/acpi/IgfxSsdt.dsl][acpi/IgfxSsdt.dsl]] に配置。
+- [[file:systems/nixos/manaslu/acpi/default.nix][acpi/default.nix]] で iasl コンパイル + cpio 化し、
+  [[file:systems/nixos/manaslu/default.nix][default.nix]] の ~boot.initrd.prepend~ で initrd に同梱。
+- 再起動後 dmesg で ~ACPI: Table Upgrade: override [SSDT-INTEL -IgfxSsdt]~ /
+  ~IgfxSsdt 00003001~ を確認。
+- 注意: BIOS 更新でテーブルが変わる可能性があるので、更新時は再抽出・再パッチ。
+  失敗したら ~boot.initrd.prepend~ の行を外せば元に戻る。
