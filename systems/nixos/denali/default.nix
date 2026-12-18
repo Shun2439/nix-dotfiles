@@ -1,7 +1,6 @@
 {
   config,
   pkgs,
-  lib,
   ...
 }:
 
@@ -61,6 +60,9 @@
   };
 
   programs.fish.enable = true;
+
+  # 公式 OpenCode の動的リンクバイナリを実行するため
+  programs.nix-ld.enable = true;
 
   services.openssh = {
     enable = true;
