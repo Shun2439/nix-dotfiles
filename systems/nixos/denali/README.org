@@ -6,19 +6,22 @@
 - ホスト名: =denali=
 - マシン: HP EliteDesk 800 G5 TWR
 - CPU: Intel Core i5-9500 (6C/6T, UHD 630 / Quick Sync)
-- RAM: 16GB + 8GB = 24GB
+- RAM: 16GB ×2 = 32GB
 - OS: NVMe 512GB (btrfs, =subvol=@= + =compress=zstd:3=)
 - データ: 3.5インチ 1TB ×2 → ZFS mirror (=tank=)
+  - SATA ケーブル到着待ちのため未接続・未設定
 - NIC: 1GbE (I219-LM)
 - OS: NixOS 26.11 (=system.stateVersion = "26.11"=)
 - 暗号化: なし
 - Home Manager: 保留
 - バックアップ: 保留（後で restic）
-- GPU: なし
+- GPU: 一時的に RTX 4060 8GB（HDMI 出力用、ドライバなし）
 
 ** 方針
 
 - OS の NVMe は btrfs（manaslu と同様に =subvol=@= + =compress=zstd:3=、週次 scrub）
+- HDD の SATA ケーブル到着までは ZFS / Samba / Immich / Navidrome を無効化し、AdGuard Home のみ有効
+- RTX 4060 は HDMI 出力補助の一時挿入でドライバは入れない（将来は Tailscale SSH で操作）
 - ZFS mirror を =tank= に作成
 - Samba の共有名は Pi と同じ =forPi= / =shared=
 - Immich の DB は NVMe、写真は ZFS
@@ -76,7 +79,7 @@ sudo nixos-install
 
 #+begin_src shell
 sudo cp /etc/nixos/hardware-configuration.nix \
-  ~/nix-dotfiles/systems/nixos/denali/hardware-configuration.nix
+  ~/ghq/github.com/Shun2439/nix-dotfiles/systems/nixos/denali/hardware-configuration.nix
 #+end_src
 
 =systems/nixos/denali/hardware-configuration.nix= は現在プレースホルダ。
@@ -92,14 +95,13 @@ sudo cp /etc/nixos/hardware-configuration.nix \
 - 必要なら =networking.firewall.interfaces= に LAN のインターフェースを追加する。
 - LAN インターフェース名は =ip -br link= で確認する。
 
-** 4. 最初の switch
+** 4. 最初の switch（HDD 未接続）
 
-=zfs.nix= は =nofail= 付きなので、pool が無くても boot は通る。
-ただし Immich / Samba / Navidrome は pool が無いと失敗するので、
-最初の switch 後に pool を作り、もう一度 switch する。
+HDD が無い間は =systems/nixos/denali/default.nix= から ZFS / Samba / Immich /
+Navidrome の import を外しているので、そのまま switch できる。
 
 #+begin_src shell
-cd ~/nix-dotfiles
+cd ~/ghq/github.com/Shun2439/nix-dotfiles
 nix eval .#nixosConfigurations.denali.config.system.build.toplevel.drvPath
 sudo nixos-rebuild switch --flake .#denali
 #+end_src
@@ -107,7 +109,12 @@ sudo nixos-rebuild switch --flake .#denali
 > =nix flake check --no-build= は全ホストを評価するため、既存の manaslu の
 > home-manager エラーで落ちることがあります。denali だけを見るなら上の =nix eval= を使ってください。
 
-** 5. ZFS pool 作成
+** 5. HDD 到着後: ZFS pool 作成
+
+SATA ケーブルが届いたら、=default.nix= に =zfs.nix= / =samba-server.nix= /
+=immich.nix= / =navidrome.nix= の import、ZFS 用の =boot.extraModprobeConfig= と
+=services.zfs.autoScrub= を戻して switch する（=zfs.nix= は =nofail= 付きなので
+pool が無くても boot は通る）。その後 pool を作り、もう一度 switch する。
 
 #+begin_src shell
 ls -l /dev/disk/by-id/ata-*
@@ -130,7 +137,7 @@ sudo zfs list
 
 ** 6. サービスを有効化
 
-=configs/nixos/nas/*.nix= は =systems/nixos/denali/default.nix= から import 済み。
+NAS 系モジュールを =systems/nixos/denali/default.nix= の import に戻した状態で、
 pool 作成後に:
 
 #+begin_src shell

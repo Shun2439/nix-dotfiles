@@ -9,11 +9,9 @@
     ./hardware-configuration.nix
     ../../../configs/nixos/core/nix.nix
     ../../../configs/nixos/desktop/graphics.nix
-    ../../../configs/nixos/nas/zfs.nix
-    ../../../configs/nixos/nas/samba-server.nix
-    ../../../configs/nixos/nas/immich.nix
     ../../../configs/nixos/nas/adguardhome.nix
-    ../../../configs/nixos/nas/navidrome.nix
+    # HDD の SATA ケーブル到着まで以下は無効
+    # (zfs.nix / samba-server.nix / immich.nix / navidrome.nix)
   ];
 
   boot.loader.systemd-boot.enable = true;
@@ -25,7 +23,6 @@
     "intel_iommu=on"
     "iommu=pt"
   ];
-  boot.extraModprobeConfig = "options zfs zfs_arc_max=8589934592";
   hardware.cpu.intel.updateMicrocode = true;
 
   networking.hostName = "denali";
@@ -77,7 +74,6 @@
 
   services.tailscale.enable = true;
 
-  services.zfs.autoScrub.enable = true;
   # Btrfs root (NVMe) の週次スクラブ
   services.btrfs.autoScrub = {
     enable = true;
