@@ -18,6 +18,7 @@
     bat
     fd
     ripgrep
+    grc
     jq
     gh
     ghq
