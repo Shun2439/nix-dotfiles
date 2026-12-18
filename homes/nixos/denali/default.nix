@@ -10,6 +10,7 @@
     ../../../configs/home-manager/git
     ../../../configs/home-manager/lazygit
     ../../../configs/home-manager/gpg
+    ../../../configs/home-manager/ssh
   ];
 
   # NAS 向けの最小構成。共有の cli-utils は texlive / devenv / late-sh まで
