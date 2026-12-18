@@ -272,6 +272,13 @@
               }
             ];
           };
+
+          denali = inputs.nixpkgs.lib.nixosSystem {
+            system = "x86_64-linux";
+            modules = [
+              ./systems/nixos/denali
+            ];
+          };
         };
 
         homeManagerModules.default = import ./modules/home-manager;

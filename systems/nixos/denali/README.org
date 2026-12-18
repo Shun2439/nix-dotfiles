@@ -1,0 +1,216 @@
+#+TITLE: denali — HP EliteDesk 800 G5 TWR NAS
+#+STARTUP: indent
+
+* 構成
+
+- ホスト名: =denali=
+- マシン: HP EliteDesk 800 G5 TWR
+- CPU: Intel Core i5-9500 (6C/6T, UHD 630 / Quick Sync)
+- RAM: 16GB + 8GB = 24GB
+- OS: NVMe 512GB (btrfs, =subvol=@= + =compress=zstd:3=)
+- データ: 3.5インチ 1TB ×2 → ZFS mirror (=tank=)
+- NIC: 1GbE (I219-LM)
+- OS: NixOS 26.11 (=system.stateVersion = "26.11"=)
+- 暗号化: なし
+- Home Manager: 保留
+- バックアップ: 保留（後で restic）
+- GPU: なし
+
+** 方針
+
+- OS の NVMe は btrfs（manaslu と同様に =subvol=@= + =compress=zstd:3=、週次 scrub）
+- ZFS mirror を =tank= に作成
+- Samba の共有名は Pi と同じ =forPi= / =shared=
+- Immich の DB は NVMe、写真は ZFS
+- AdGuard Home / Navidrome は ZFS 上
+- Tailscale 経由のみ（LAN を開ける場合は firewall を追加）
+- Quick Sync は =configs/nixos/desktop/graphics.nix= を再利用
+
+* ファイル
+
+- =flake.nix= — =nixosConfigurations.denali= を追加
+- =systems/nixos/denali/default.nix= — ホスト設定
+- =systems/nixos/denali/hardware-configuration.nix= — *実機で生成したものに差し替える*
+- =configs/nixos/nas/zfs.nix=
+- =configs/nixos/nas/samba-server.nix=
+- =configs/nixos/nas/immich.nix=
+- =configs/nixos/nas/adguardhome.nix=
+- =configs/nixos/nas/navidrome.nix=
+
+* セットアップ
+
+** 0. 事前チェック
+
+- 1TB HDD の SMART を確認する。
+  - =Reallocated_Sector_Ct=
+  - =Current_Pending_Sector=
+  - =Offline_Uncorrectable=
+  - =Power_On_Hours=
+- 怪しければ 2×4TB の CMR NAS ドライブに交換する。
+- BIOS (F10):
+  - SATA = AHCI
+  - VT-x / VT-d = Enable
+  - TPM = Enable（暗号化はしないが将来用）
+  - Secure Boot = Disable（インストール中）
+  - After Power Loss = Power On
+  - AMT / MEBx = Disable
+  - BIOS Administrator Password を設定
+  - HP の BIOS 更新を適用
+- NixOS 26.11 の ISO を用意する。
+- NVMe / HDD 上の既存データを退避する。
+
+** 1. NixOS を最小構成でインストール
+
+NVMe に ESP 1GB + btrfs root（=subvol=@=）でインストールする。
+=btrfs subvolume create /mnt/@= してからマウントし、生成された
+=hardware-configuration.nix= の root に =subvol=@= と =compress=zstd:3= を追記する。
+
+#+begin_src shell
+sudo nixos-generate-config --root /mnt
+sudo nixos-install
+#+end_src
+
+再起動して SSH で入れる状態にする。
+
+** 2. hardware-configuration.nix を差し替える
+
+#+begin_src shell
+sudo cp /etc/nixos/hardware-configuration.nix \
+  ~/nix-dotfiles/systems/nixos/denali/hardware-configuration.nix
+#+end_src
+
+=systems/nixos/denali/hardware-configuration.nix= は現在プレースホルダ。
+*必ず実機で生成したものに差し替えること。*
+
+** 3. ホスト設定を確認
+
+- =networking.hostId= は一意な値にする:
+  #+begin_src shell
+  head -c 4 /dev/urandom | od -An -tx4 | tr -d ' \n'
+  #+end_src
+- =users.users.shun.openssh.authorizedKeys.keys= に自分の公開鍵を入れる。
+- 必要なら =networking.firewall.interfaces= に LAN のインターフェースを追加する。
+- LAN インターフェース名は =ip -br link= で確認する。
+
+** 4. 最初の switch
+
+=zfs.nix= は =nofail= 付きなので、pool が無くても boot は通る。
+ただし Immich / Samba / Navidrome は pool が無いと失敗するので、
+最初の switch 後に pool を作り、もう一度 switch する。
+
+#+begin_src shell
+cd ~/nix-dotfiles
+nix eval .#nixosConfigurations.denali.config.system.build.toplevel.drvPath
+sudo nixos-rebuild switch --flake .#denali
+#+end_src
+
+> =nix flake check --no-build= は全ホストを評価するため、既存の manaslu の
+> home-manager エラーで落ちることがあります。denali だけを見るなら上の =nix eval= を使ってください。
+
+** 5. ZFS pool 作成
+
+#+begin_src shell
+ls -l /dev/disk/by-id/ata-*
+
+sudo zpool create -o ashift=12 \
+  -O atime=off -O compression=lz4 \
+  -O xattr=sa -O acltype=posixacl \
+  tank mirror \
+  /dev/disk/by-id/ata-DISK1 \
+  /dev/disk/by-id/ata-DISK2
+
+sudo zfs create -o recordsize=1M   tank/photos
+sudo zfs create -o recordsize=1M   tank/music
+sudo zfs create -o recordsize=128K tank/shared
+sudo zfs create -o recordsize=128K tank/forPi
+
+sudo zpool status
+sudo zfs list
+#+end_src
+
+** 6. サービスを有効化
+
+=configs/nixos/nas/*.nix= は =systems/nixos/denali/default.nix= から import 済み。
+pool 作成後に:
+
+#+begin_src shell
+sudo nixos-rebuild switch --flake .#denali
+#+end_src
+
+権限:
+
+#+begin_src shell
+sudo chown -R immich:immich /mnt/tank/photos
+sudo chown -R navidrome:navidrome /mnt/tank/music
+sudo chown -R shun:users /mnt/tank/shared /mnt/tank/forPi
+sudo smbpasswd -a shun
+#+end_src
+
+** 7. Tailscale
+
+#+begin_src shell
+sudo tailscale up --ssh --accept-dns=false
+sudo tailscale status
+#+end_src
+
+管理コンソールで ACL / タグを設定する。Funnel は使わない。
+
+** 8. 各サービスの初期設定
+
+- Immich: =http://<host>:2283=
+  - 管理者作成 → 写真アップロード
+  - Transcoding で Quick Sync を確認
+- AdGuard Home: =http://<host>:3000=
+  - 上流 DNS / ブロックリスト
+  - ルーターの DNS をいきなり AdGuard だけにしない（フォールバックを残す）
+- Navidrome: =http://<host>:4533=
+  - ライブラリスキャン
+- Samba: =\\<host>\forPi= / =\\<host>\shared=
+
+** 9. 動作確認
+
+#+begin_src shell
+zpool status
+zfs list
+systemctl --failed
+journalctl -p err -b
+ss -tulpn
+tailscale status
+curl -I http://localhost:2283
+curl -I http://localhost:3000
+curl -I http://localhost:4533
+smbclient -L localhost -U shun
+vainfo
+#+end_src
+
+** 10. Pi からの移行
+
+1. 新サーバーを先に構築する。
+2. データをコピーする:
+   #+begin_src shell
+   rsync -aHAX --numeric-ids --info=progress2 \
+     root@pi:/mnt/raid1/shared/ /mnt/tank/shared/
+   #+end_src
+3. Immich / AdGuard / Navidrome / Samba を移行する。
+4. =configs/nixos/samba.nix= のクライアント設定を NAS に向ける:
+   #+begin_src nix
+   device = "//100.116.42.31/forPi";
+   device = "//100.116.42.31/shared";
+   #+end_src
+   → NAS の Tailscale IP / MagicDNS 名に変更する。
+5. 動作確認後、旧 Pi を停止する（1〜2週間は残す）。
+
+* 後で追加するもの
+
+- バックアップ: =configs/nixos/nas/backup.nix= + =configs/nixos/nas/secrets.nix= + sops + restic
+- Home Manager: =homes/nixos/denali= + =home-manager.nixosModules.home-manager=
+- UPS: NUT
+- 監視: smartd / ZED / Netdata など
+
+* 注意
+
+- RAID はバックアップではない。運用開始後に restic を追加する。
+- ZFS の pool が無い状態で =zfs.nix= の mount を有効にしても =nofail= で boot は通るが、
+  サービスは失敗する。pool 作成後に =nixos-rebuild switch= する。
+- 1TB ×2 の mirror は 1TB しか使えない。写真が増えるなら 4TB 級に更新する。
+- =configs/nixos/samba.nix= は *CIFS クライアント*。NAS の Samba サーバーとは別物。
