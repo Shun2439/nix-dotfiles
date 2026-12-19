@@ -11,7 +11,7 @@
         "server smb encrypt" = "required";
         "map to guest" = "never";
         "bind interfaces only" = "yes";
-        "interfaces" = "lo tailscale0 enp0s31f6";
+        "interfaces" = "lo tailscale0 eno1";
         "hosts allow" = "192.168.0.0/16 100.64.0.0/10";
         "hosts deny" = "0.0.0.0/0";
       };
