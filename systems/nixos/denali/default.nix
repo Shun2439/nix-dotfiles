@@ -31,13 +31,24 @@
   networking.firewall = {
     enable = true;
     allowedUDPPorts = [ config.services.tailscale.port ];
-    interfaces."tailscale0".allowedTCPPorts = [
-      22
-      445
-      2283
-      3000
-      4533
-    ];
+    interfaces = {
+      # AdGuard Home DNS (LAN の端末から使う。管理画面 3000 は Tailscale のみ)
+      "eno1" = {
+        allowedTCPPorts = [ 53 ];
+        allowedUDPPorts = [ 53 ];
+      };
+      "tailscale0" = {
+        allowedTCPPorts = [
+          22
+          53
+          445
+          2283
+          3000
+          4533
+        ];
+        allowedUDPPorts = [ 53 ];
+      };
+    };
   };
 
   time.timeZone = "Asia/Tokyo";
