@@ -21,7 +21,11 @@
             commandline -f repaint
             return 0
           end
-          __fish_command_not_found_handler $argv
+          if functions -q __fish_command_not_found_handler
+            __fish_command_not_found_handler $argv
+          else
+            echo "fish: Unknown command: $argv[1]" >&2
+          end
         '';
       };
     };
@@ -36,7 +40,9 @@
       # set -U fish_user_paths $RBENV_ROOT/bin $fish_user_paths
       # status --is-interactive; and source (rbenv init -|psub)
 
-      direnv hook fish | source
+      if type -q direnv
+        direnv hook fish | source
+      end
 
       bind \cg ghq_fzf
     '';
