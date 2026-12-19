@@ -158,9 +158,14 @@ sudo smbpasswd -a shun
 ** 7. Tailscale
 
 #+begin_src shell
-sudo tailscale up --ssh --accept-dns=false
+sudo tailscale up --ssh --accept-dns=false --advertise-exit-node
 sudo tailscale status
 #+end_src
+
+exit node として使うため、管理コンソールで対象マシンの
+=Use as exit node= を承認する。IP forwarding は
+=systems/nixos/denali/default.nix= の =boot.kernel.sysctl= で有効化済み。
+=tailscale status= のヘルスチェックに forwarding の警告が出ないことを確認する。
 
 管理コンソールで ACL / タグを設定する。Funnel は使わない。
 

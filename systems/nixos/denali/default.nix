@@ -86,6 +86,12 @@
 
   services.tailscale.enable = true;
 
+  # Tailscale exit node 用にパケット転送を有効化
+  boot.kernel.sysctl = {
+    "net.ipv4.ip_forward" = 1;
+    "net.ipv6.conf.all.forwarding" = 1;
+  };
+
   # Btrfs root (NVMe) の週次スクラブ
   services.btrfs.autoScrub = {
     enable = true;
