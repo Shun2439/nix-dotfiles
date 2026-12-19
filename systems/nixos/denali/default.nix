@@ -73,6 +73,13 @@
   # 公式 OpenCode の動的リンクバイナリを実行するため
   programs.nix-ld.enable = true;
 
+  # ヘルスチェック用 CLI (smartd 本体は services.smartd で有効)
+  environment.systemPackages = with pkgs; [
+    smartmontools # smartctl: NVMe/HDD の SMART 詳細
+    lm_sensors # sensors: CPU / NVMe / PCH の温度
+    nvme-cli # nvme smart-log など
+  ];
+
   services.openssh = {
     enable = true;
     openFirewall = false;
@@ -98,6 +105,8 @@
     interval = "weekly";
   };
   services.smartd.enable = true;
+  # fwupdmgr で BIOS / ファームウェアの更新候補を確認できる
+  services.fwupd.enable = true;
   services.journald.extraConfig = "Storage=persistent";
 
   zramSwap.enable = true;

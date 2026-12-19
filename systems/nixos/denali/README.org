@@ -214,12 +214,51 @@ vainfo
    → NAS の Tailscale IP / MagicDNS 名に変更する。
 5. 動作確認後、旧 Pi を停止する（1〜2週間は残す）。
 
+* ヘルスチェック
+
+=smartmontools= / =lm_sensors= / =nvme-cli= / =fwupd= を導入済み。
+=smartd= は常駐して NVMe を監視し、異常時は wall と journal に通知する。
+
+** NVMe / 温度 / btrfs
+
+#+begin_src shell
+sudo smartctl -a /dev/nvme0
+sudo nvme smart-log /dev/nvme0
+sensors
+btrfs device stats /
+sudo btrfs scrub status /
+systemctl status smartd
+#+end_src
+
+- =smartctl -a= では =Percentage Used= / =Available Spare= / =Media and Data Integrity Errors= を確認する。
+- =btrfs scrub= は週次タイマーで自動実行される。手動で今すぐ実行するなら
+  =sudo btrfs scrub start -B /=。
+
+** ファームウェア / システム状態
+
+#+begin_src shell
+fwupdmgr get-devices
+fwupdmgr get-updates   # 更新候補の確認のみ。適用は手動で判断
+systemctl --failed
+journalctl -p err -b
+#+end_src
+
+** HDD 接続後 (ZFS)
+
+#+begin_src shell
+sudo smartctl -a /dev/disk/by-id/ata-*
+zpool status
+#+end_src
+
+HDD は =Reallocated_Sector_Ct= / =Current_Pending_Sector= / =Offline_Uncorrectable= /
+=Power_On_Hours= を確認する。
+
 * 後で追加するもの
 
 - バックアップ: =configs/nixos/nas/backup.nix= + =configs/nixos/nas/secrets.nix= + sops + restic
 - Home Manager 追加モジュール（Emacs / Neovim / LLM など）
 - UPS: NUT
-- 監視: smartd / ZED / Netdata など
+- 監視: ZED / Netdata など（smartd / smartctl / lm_sensors / nvme-cli / fwupd は導入済み）
 
 * 注意
 
