@@ -8,6 +8,7 @@
   imports = [
     ./hardware-configuration.nix
     ../../../configs/nixos/core/nix.nix
+    ../../../configs/nixos/core/tlp-desktop.nix
     ../../../configs/nixos/desktop/graphics.nix
     ../../../configs/nixos/nas/adguardhome.nix
     # HDD の SATA ケーブル到着まで以下は無効
