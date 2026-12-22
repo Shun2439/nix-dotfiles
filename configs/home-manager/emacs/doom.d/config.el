@@ -49,9 +49,13 @@
   ;; Swedish are checked at the same time.  The combination must be registered
   ;; in `ispell-dictionary-alist' before ispell passes it to hunspell.
   ;; Switch per buffer with `M-x ispell-change-dictionary' (e.g. ko_KR).
+  ;;
+  ;; `ispell-dictionary' has to be set before `ispell-set-spellchecker-params',
+  ;; otherwise Hunspell looks for a default dictionary for the locale (ja_JP)
+  ;; and fails before our installed dictionaries are considered.
+  (setq ispell-dictionary "en_US,sv_SE")
   (ispell-set-spellchecker-params)
-  (ispell-hunspell-add-multi-dic "en_US,sv_SE")
-  (setq ispell-dictionary "en_US,sv_SE"))
+  (ispell-hunspell-add-multi-dic "en_US,sv_SE"))
 
 (after! company
   (define-key company-active-map (kbd "C-y") #'company-complete-selection))
