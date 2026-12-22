@@ -479,6 +479,9 @@ Wait up to TIMEOUT seconds (default 60) for it to come up."
 
 (setq custom-file "~/.config/emacs/custom.el")
 
+;; `~/.config/emacs` is not managed by Home Manager on every host (e.g. WSL),
+;; so create it before writing custom.el or org-roam's db there.
+(make-directory (file-name-directory custom-file) t)
 (unless (file-exists-p custom-file)
   (write-region "" nil custom-file))
 (load custom-file)

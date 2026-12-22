@@ -104,6 +104,12 @@ in
 
     symbola
 
+    # "Moralerspace Radon HW" を提供（config.el の doom-font がこの family を要求）
+    moralerspace-hw
+
+    # "Noto Serif CJK JP" を提供（config.el の doom-variable-pitch-font）
+    noto-fonts-cjk-serif
+
     # Docker
     dockerfile-language-server
     dockfmt
